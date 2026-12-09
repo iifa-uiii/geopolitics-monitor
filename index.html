@@ -201,7 +201,7 @@ body{display:flex;flex-direction:column;min-height:100vh}
     </div>
   </div>
 
-  <div style="font-size:10px;color:var(--text2);line-height:1.55;margin:-4px 0 12px;padding:8px 12px;background:var(--card);border:0.5px solid var(--border);border-radius:var(--r)"><strong style="color:var(--text)">How to read the status.</strong> Each zone takes the status of its most serious event in the last 7 days, judged on two things: how grave the event is, and how directly it touches Indonesia (its territory, citizens, sea lanes, trade, prices or diplomacy). <b style="color:#3DBFB0">Low</b>: limited, or far from Indonesian interests. <b style="color:#EF9F27">Medium</b>: serious, or close to Indonesian interests. <b style="color:#E24B4A">High</b>: serious and close to Indonesian interests. <b style="color:#7A1F1F">Critical</b>: war spreading, a sea lane closed or relations cut, with direct effect on Indonesia. Arrows compare with 7 days earlier.</div>
+  <div style="font-size:10px;color:var(--text2);line-height:1.55;margin:-4px 0 12px;padding:8px 12px;background:var(--card);border:0.5px solid var(--border);border-radius:var(--r)"><strong style="color:var(--text)">How to read the status.</strong> Each zone takes the status of its most serious event in the last 7 days, judged on two things: how grave the event is, and how directly it touches Indonesia (its territory, citizens, sea lanes, trade, prices or diplomacy). <b style="color:#3DBFB0">Low</b>: limited, or far from Indonesian interests. <b style="color:#EF9F27">Medium</b>: serious, or close to Indonesian interests. <b style="color:#E24B4A">High</b>: serious and close to Indonesian interests. <b style="color:#7A1F1F">Critical</b>: war spreading, a sea lane closed or relations cut, with direct effect on Indonesia. <span id="v14ArrowNote" style="display:none">Arrows compare with 7 days earlier.</span></div>
   <!-- AI zone cards: grouped by intensity (Active / Watch / Stable). Dormant hidden. -->
   <div id="aiZonesContainer" style="display:flex;flex-direction:column;gap:14px;margin-bottom:14px">
     <div style="text-align:center;padding:40px;color:var(--text2);font-size:11px">Loading&hellip;</div>
@@ -2438,6 +2438,8 @@ function aiZoneCard(z) {
 function renderAIZones(matrix) {
   var container = document.getElementById('aiZonesContainer');
   if (!container || !matrix) return false;
+  var an = document.getElementById('v14ArrowNote');
+  if (an) an.style.display = matrix.some(function (z) { return TREND[z.trend]; }) ? 'inline' : 'none';
   var shown = matrix.filter(function (z) { return z.held || (z.events && z.events.length); });
   var quiet = matrix.filter(function (z) { return !z.held && !(z.events && z.events.length); });
   var html = '';
