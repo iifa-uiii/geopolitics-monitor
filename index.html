@@ -123,7 +123,7 @@ body{display:flex;flex-direction:column;min-height:100vh}
 <script>// Show the last data straight away: answers from the IIFA worker are kept in this browser, and if the
 // network has not answered within 0.8 s the saved copy is shown while the fresh one is saved for next time.
 (function () {
-  var API = 'https://iifa-ai.iifa.workers.dev', PFX = 'iifa:v14:', of = window.fetch.bind(window);
+  var API = 'https://iifa-api.pages.dev', PFX = 'iifa:v14:', of = window.fetch.bind(window);
   function get(k) { try { return JSON.parse(localStorage.getItem(PFX + k)); } catch (e) { return null; } }
   function put(k, v) {
     try { localStorage.setItem(PFX + k, JSON.stringify(v)); }
@@ -569,7 +569,7 @@ function showSec(id,el){
 }
 
 // ── DIPLOMACY LIVE FEED ──
-var DIPLO_WORKER = 'https://iifa-ai.iifa.workers.dev';
+var DIPLO_WORKER = 'https://iifa-api.pages.dev';
 var diploInitialized = false;
 var diploRefreshTimer = null;
 
@@ -698,7 +698,7 @@ function escHtml(s){
 // ── EXCHANGE RATES ──
 var cachedRates={};
 // ── MACRO DATA (World Bank API + Worker) ──
-var MACRO_WORKER = 'https://iifa-ai.iifa.workers.dev/macro';
+var MACRO_WORKER = 'https://iifa-api.pages.dev/macro';
 var macroLoaded = false;
 
 function wbVal(data) {
@@ -747,7 +747,7 @@ async function loadMacroData() {
   if (macroLoaded) return;
   macroLoaded = true;
 
-  var WORKER = 'https://iifa-ai.iifa.workers.dev';
+  var WORKER = 'https://iifa-api.pages.dev';
 
   // Fire all fetches in parallel
   var fetches = {
@@ -948,7 +948,7 @@ function buildTicker(){
 
 // ── STOCK INDICES ──────────────────────────────────
 // Worker = server-side stooq (no CORS). Browser fallback = direct stooq with correct tickers.
-var STOCK_WORKER = 'https://iifa-ai.iifa.workers.dev/stocks';
+var STOCK_WORKER = 'https://iifa-api.pages.dev/stocks';
 
 // Correct stooq.com tickers (lowercase, verified)
 var STOOQ_DIRECT = {
@@ -1035,7 +1035,7 @@ function loadAllIndices() {
 }
 
 // ── COMMODITIES ─────────────────────────────────────
-var COMM_WORKER = 'https://iifa-ai.iifa.workers.dev/commodities';
+var COMM_WORKER = 'https://iifa-api.pages.dev/commodities';
 var commLoaded  = false;
 
 var COMM_EXPORTS = [
@@ -1819,7 +1819,7 @@ async function loadWeatherForCoords(lat,lon){
 }
 
 // ── inaRISK BNPB ──────────────────────────────────────────
-var BNPB_WORKER = 'https://iifa-ai.iifa.workers.dev/bnpb';
+var BNPB_WORKER = 'https://iifa-api.pages.dev/bnpb';
 var bnpbLoaded = false;
 
 var HAZARD_LAYERS = [
@@ -2034,10 +2034,10 @@ function renderRiskTable(){
 // ── INIT ──
 // =========================================================
 // AI WORKER WIRING v3 (dashboard v13.0.0, worker v5 + D1)
-// Source: https://iifa-ai.iifa.workers.dev (Claude Haiku, KV cache)
+// Source: https://iifa-api.pages.dev (Claude Haiku, KV cache)
 // Geopolitics tab fully AI-driven. Diplomacy alerts uses old-style.
 // =========================================================
-var AI_WORKER_BASE = 'https://iifa-ai.iifa.workers.dev';
+var AI_WORKER_BASE = 'https://iifa-api.pages.dev';
 
 function aiEscape(s){
   if(s==null) return '';
@@ -2371,7 +2371,7 @@ setTimeout(function(){ loadMacroData(); }, 1000);
 <script>
 // ===================== v14 module (rulebook v14) =====================
 // Loaded after the v13 script: function declarations here replace the v13 versions.
-var V14 = { api: 'https://iifa-ai.iifa.workers.dev' };
+var V14 = { api: 'https://iifa-api.pages.dev' };
 
 var STATUS_THEME = {
   'Kritis': { en: 'Critical', color: '#7A1F1F', border: '#7A1F1F', bg: 'rgba(122,31,31,0.14)', badge: 'background:#7A1F1F;color:#fff' },
