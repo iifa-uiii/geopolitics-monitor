@@ -2883,6 +2883,34 @@ async function v14LoadEnsoWeekly() {
   } catch (e) {}
 }
 
+// ----------------------------------------------------------- Curated Context: one card can hold several headlines
+var _v13OutletLabel = aiOutletLabel;
+aiOutletLabel = function (a) {
+  var base = _v13OutletLabel(a);
+  return a && a.kind === 'analysis' ? base + ' <span style="font-style:italic;color:var(--text2)">(analysis' + (a.country ? ', ' + v14esc(a.country) : '') + ')</span>' : base;
+};
+function renderAIAlertsV2(alerts) {
+  var grid = document.getElementById('aiAlertsGrid');
+  if (!grid || !alerts || !alerts.length) return false;
+  var src = function (arts) { return (arts || []).map(function (art) { return '<a href="' + v14url(art.url) + '" target="_blank" rel="noopener" style="color:var(--teal);text-decoration:none">' + aiOutletLabel(art) + '</a>'; }).join(' &middot; '); };
+  grid.innerHTML = alerts.map(function (a) {
+    var st = aiAlertStyle(a.severity);
+    var hl = (a.headlines || []).filter(function (h) { return h && h.text; });
+    var body = hl.length
+      ? '<ul style="margin:6px 0 0;padding-left:15px">' + hl.map(function (h) {
+          var s = src(h.articles);
+          return '<li style="font-size:10px;line-height:1.5;color:var(--text);margin-bottom:4px">' + v14esc(h.text) +
+            '<span style="font-size:9px;color:var(--text2)"> &middot; ' + v14esc(h.date || '') + (s ? ' &middot; ' + s : '') + '</span></li>';
+        }).join('') + '</ul>'
+      : (src(a.articles) ? '<div style="font-size:9px;color:var(--text2);margin-top:6px">' + v14esc(a.date_display || '') + ' &middot; ' + src(a.articles) + '</div>' : '');
+    return '<div style="background:var(--card);border:1px solid ' + st.border + ';border-left:4px solid ' + st.accent + ';border-radius:8px;padding:10px 12px">' +
+      '<div style="font-size:9px;font-weight:800;color:' + st.color + ';text-transform:uppercase;letter-spacing:0.5px;margin-bottom:5px">' + v14esc(a.category_label || 'Event') + '</div>' +
+      '<div style="font-size:11px;font-weight:700;color:var(--ink);margin-bottom:4px">' + v14esc(a.title) + '</div>' +
+      '<div style="font-size:10px;color:var(--text2);line-height:1.5">' + v14esc(a.summary || a.description || '') + '</div>' + body + '</div>';
+  }).join('');
+  return true;
+}
+
 </script>
 </body>
 </html>
