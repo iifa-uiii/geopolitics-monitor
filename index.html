@@ -120,8 +120,34 @@ body{display:flex;flex-direction:column;min-height:100vh}
 @media(max-width:900px){.cgrid,.ig{grid-template-columns:1fr 1fr}.g4{grid-template-columns:1fr 1fr}.nav{overflow-x:auto}.sec{padding:1rem}.hdr{min-height:64px}.logo{height:44px}}
 @media(max-width:600px){.cgrid,.g2,.dg,.bg2{grid-template-columns:1fr}.ig{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr}}
 </style>
+<script>// Show the last data straight away: answers from the IIFA worker are kept in this browser, and if the
+// network has not answered within 0.8 s the saved copy is shown while the fresh one is saved for next time.
+(function () {
+  var API = 'https://iifa-ai.iifa.workers.dev', PFX = 'iifa:v14:', of = window.fetch.bind(window);
+  function get(k) { try { return JSON.parse(localStorage.getItem(PFX + k)); } catch (e) { return null; } }
+  function put(k, v) {
+    try { localStorage.setItem(PFX + k, JSON.stringify(v)); }
+    catch (e) { try { Object.keys(localStorage).forEach(function (x) { if (x.indexOf(PFX) === 0) localStorage.removeItem(x); }); } catch (_) {} }
+  }
+  window.fetch = function (input, init) {
+    var url = typeof input === 'string' ? input : (input && input.url) || '';
+    var method = ((init && init.method) || 'GET').toUpperCase();
+    if (url.indexOf(API) !== 0 || method !== 'GET') return of(input, init);
+    var saved = get(url);
+    var net = of(input, init).then(function (r) {
+      if (r.ok) r.clone().text().then(function (t) { if (t.length < 400000) put(url, { t: t, at: Date.now() }); });
+      return r;
+    });
+    if (!saved || Date.now() - saved.at > 3 * 86400e3) return net;
+    var fromSaved = function () { return new Response(saved.t, { status: 200, headers: { 'content-type': 'application/json', 'x-iifa-saved': String(saved.at) } }); };
+    return Promise.race([
+      net.then(function (r) { return r.ok ? r : fromSaved(); }, function () { return fromSaved(); }),
+      new Promise(function (res) { setTimeout(function () { res(null); }, 800); })
+    ]).then(function (r) { return r || fromSaved(); });
+  };
+})();
+</script>
 <style>:root{--ink:#0D3D5F;--soft:#f3f7f9}@media(prefers-color-scheme:dark){:root{--ink:#e6f2f8;--soft:#13304a}}</style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.9/standalone/umd/vis-network.min.js"></script>
 </head>
 <body>
 
@@ -519,7 +545,7 @@ body{display:flex;flex-direction:column;min-height:100vh}
   </div>
 </div>
 
-<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <script>
 // ── CLOCK ──
 function updateClock(){
@@ -2632,7 +2658,19 @@ function v14RenderInterTable() {
 var v14Net = null;
 function v14RenderGraph() {
   var box = document.getElementById('v14Graph'); if (!box) return;
-  if (typeof vis === 'undefined') { box.innerHTML = '<div style="padding:20px;font-size:10px;color:var(--text2)">Graph library did not load.</div>'; return; }
+  if (typeof vis === 'undefined') {
+    // The graph library (~700 KB) is loaded only when the Diplomacy tab needs it, so the first page load stays light.
+    if (!window.__visLoading) {
+      window.__visLoading = true;
+      box.innerHTML = '<div style="padding:20px;font-size:10px;color:var(--text2)">Loading graph&hellip;</div>';
+      var s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.9/standalone/umd/vis-network.min.js';
+      s.onload = function () { v14RenderGraph(); };
+      s.onerror = function () { box.innerHTML = '<div style="padding:20px;font-size:10px;color:var(--text2)">Graph library did not load.</div>'; };
+      document.head.appendChild(s);
+    }
+    return;
+  }
   var base = function (s) { return String(s || '').replace(/\s*\(.*\)\s*$/, '').trim(); };
   var NM = {}, EM = {};
   v14Diplo.rows.forEach(function (r) {
