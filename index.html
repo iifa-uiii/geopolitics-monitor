@@ -161,7 +161,7 @@ body{display:flex;flex-direction:column;min-height:100vh}
     <div>
       <div class="hdr-t">Geopolitics and Geoeconomic Monitor</div>
       <div class="hdr-s">Indonesian Institute for Foreign Affairs (IIFA), UIII</div>
-      <div class="hdr-s" style="font-size:9px;opacity:0.55;margin-top:1px;letter-spacing:0.2px">(Beta ver 14.0.0)</div>
+      <div class="hdr-s" style="font-size:9px;opacity:0.55;margin-top:1px;letter-spacing:0.2px">(Beta ver 14.0.3)</div>
     </div>
   </div>
   <div class="hdr-r">
@@ -192,18 +192,19 @@ body{display:flex;flex-direction:column;min-height:100vh}
     <div style="font-size:9px;color:var(--text2)">Updated daily at 05:00 WIB &middot; 7-day window</div>
   </div>
 
+  <!-- What touches Indonesia: top of the Geopolitics tab -->
+  <div class="card" style="margin-bottom:14px;border-left:4px solid #E24B4A">
+    <div class="ct">&#127470;&#127465; What touches Indonesia this week</div>
+    <div style="font-size:10px;color:var(--text2);margin-top:2px">Events from the zones below that affect Indonesia's territory, citizens abroad, sea lanes, trade, prices, finance, energy or diplomacy, grouped by how they reach Indonesia.</div>
+    <div id="aiExposureBody" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px">
+      <div style="grid-column:1/-1;text-align:center;padding:18px;color:var(--text2);font-size:11px">Loading&hellip;</div>
+    </div>
+  </div>
+
   <div style="font-size:10px;color:var(--text2);line-height:1.55;margin:-4px 0 12px;padding:8px 12px;background:var(--card);border:0.5px solid var(--border);border-radius:var(--r)"><strong style="color:var(--text)">How to read the status.</strong> Each zone takes the status of its most serious event in the last 7 days, judged on two things: how grave the event is, and how directly it touches Indonesia (its territory, citizens, sea lanes, trade, prices or diplomacy). <b style="color:#3DBFB0">Low</b>: limited, or far from Indonesian interests. <b style="color:#EF9F27">Medium</b>: serious, or close to Indonesian interests. <b style="color:#E24B4A">High</b>: serious and close to Indonesian interests. <b style="color:#7A1F1F">Critical</b>: war spreading, a sea lane closed or relations cut, with direct effect on Indonesia. Arrows compare with 7 days earlier.</div>
   <!-- AI zone cards: grouped by intensity (Active / Watch / Stable). Dormant hidden. -->
   <div id="aiZonesContainer" style="display:flex;flex-direction:column;gap:14px;margin-bottom:14px">
-    <div style="text-align:center;padding:40px;color:var(--text2);font-size:11px">Loading AI synthesis from worker...</div>
-  </div>
-
-  <!-- Indonesia exposure cards (full width below zones) -->
-  <div class="card" style="margin-bottom:14px">
-    <div class="ct">&#127470;&#127465; Indonesia exposure by impact channel (events with Proximity 2 or 3)</div>
-    <div id="aiExposureBody" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:6px">
-      <div style="grid-column:1/-1;text-align:center;padding:18px;color:var(--text2);font-size:11px">Loading exposure cards...</div>
-    </div>
+    <div style="text-align:center;padding:40px;color:var(--text2);font-size:11px">Loading&hellip;</div>
   </div>
 
   <!-- Dormant zones footer note -->
@@ -2380,7 +2381,7 @@ var STATUS_THEME = {
   'Rendah': { en: 'Low',      color: '#0f6e66', border: '#3DBFB0', bg: 'rgba(61,191,176,0.13)', badge: 'background:#3DBFB0;color:#fff' }
 };
 var STATUS_ORDER = ['Kritis', 'Tinggi', 'Sedang', 'Rendah'];
-var JALUR_LABEL = { trade: 'Trade', finance: 'Finance', energy: 'Energy', shipping: 'Shipping', supply: 'Supply chains', citizens: 'Citizens abroad', security: 'Security', diplomacy: 'Diplomacy' };
+var JALUR_LABEL = { trade: 'Trade', finance: 'Finance', energy: 'Energy', shipping: 'Shipping', supply: 'Supply chains', citizens: 'Indonesian citizens', security: 'Security', diplomacy: 'Diplomacy' };
 var TREND = { up: ['&#9650;', '#A32D2D', 'Higher than 7 days ago'], down: ['&#9660;', '#0f6e66', 'Lower than 7 days ago'], flat: ['&#9654;', '#5a7a90', 'Same as 7 days ago'], 'new': ['&#9679;', '#854F0B', 'No assessment 7 days ago'] };
 
 function v14esc(s) { return aiEscape(s == null ? '' : String(s)); }
@@ -2463,7 +2464,7 @@ function renderAIZones(matrix) {
 function renderAIExposureV2(exposure) {
   var box = document.getElementById('aiExposureBody');
   if (!box) return false;
-  if (!exposure || !exposure.length) { box.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:18px;color:var(--text2);font-size:11px">No event this cycle touched an impact channel for Indonesia.</div>'; return false; }
+  if (!exposure || !exposure.length) { box.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:18px;color:var(--text2);font-size:11px">Nothing in the last 7 days touches Indonesia directly.</div>'; return false; }
   box.innerHTML = exposure.map(function (e) {
     var th = STATUS_THEME[e.status] || STATUS_THEME.Rendah;
     var list = (e.events || []).slice(0, 4).map(function (x) { return '<li style="margin-bottom:2px">' + v14esc(x.title) + ' <span style="color:var(--text2)">(' + v14esc((STATUS_THEME[x.status] || {}).en || x.status) + ')</span></li>'; }).join('');
