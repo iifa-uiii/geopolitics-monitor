@@ -161,7 +161,7 @@ body{display:flex;flex-direction:column;min-height:100vh}
     <div>
       <div class="hdr-t">Geopolitics and Geoeconomic Monitor</div>
       <div class="hdr-s">Indonesian Institute for Foreign Affairs (IIFA), UIII</div>
-      <div class="hdr-s" style="font-size:9px;opacity:0.55;margin-top:1px;letter-spacing:0.2px">(Beta ver 15.0.0-trial)</div>
+      <div class="hdr-s" style="font-size:9px;opacity:0.55;margin-top:1px;letter-spacing:0.2px">(Beta ver 15.1.0-trial)</div>
     </div>
   </div>
   <div class="hdr-r">
@@ -373,7 +373,7 @@ body{display:flex;flex-direction:column;min-height:100vh}
   </div>
   <div class="card gap">
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:10px;margin-bottom:8px">
-      <select id="v14fDays" onchange="v14LoadDiplo()" class="rbtn" style="background:var(--navy)"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select>
+      <select id="v14fDays" onchange="v14LoadDiplo()" class="rbtn" style="background:var(--navy)"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="365">All</option></select>
       <select id="v14fAtype" onchange="v14LoadDiplo()" class="rbtn" style="background:var(--navy)"><option value="">All actor types</option><option value="state">States</option><option value="igo">Intergovernmental orgs</option><option value="ifi">Financial institutions</option><option value="ingo">International NGOs</option><option value="ngo_cso">NGOs and civil society</option><option value="company">Companies</option></select>
       <select id="v14fItype" onchange="v14LoadDiplo()" class="rbtn" style="background:var(--navy)"><option value="">All interaction types</option><option value="meeting">Meeting</option><option value="negotiation">Negotiation</option><option value="agreement">Agreement</option><option value="material_cooperation">Material cooperation</option><option value="demand_criticism">Demand or criticism</option><option value="pressure">Pressure</option></select>
       <label style="display:flex;align-items:center;gap:4px;color:var(--navy);font-weight:600"><input type="checkbox" id="v14fIndo" onchange="v14LoadDiplo()"> Indonesia only</label>
@@ -407,6 +407,8 @@ body{display:flex;flex-direction:column;min-height:100vh}
     </table>
   </div>
 
+  <div class="tlb" style="margin-top:14px">Political change worldwide <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text2)">(new leaders and elections, confirmed against official sources)</span></div>
+  <div class="card gap" id="v14Politics"><div style="font-size:10px;color:var(--text2)">Loading&hellip;</div></div>
   <p class="sn">Interactions are extracted daily from 60 whitelisted outlets with Anthropic's Claude models (via API) and spot-checked; domestic interactions are left out. Summaries are published only after a separate model checks them against the articles. Organisation entries with no recent news coverage are researched on the web and shown only when confirmed by a second search. State media are flagged.</p>
 </div>
 
@@ -2910,6 +2912,108 @@ function renderAIAlertsV2(alerts) {
   }).join('');
   return true;
 }
+
+// ----------------------------------------------------------- Geoeconomy sub-navigation (9 Dec 2026)
+// One group at a time instead of one long scroll; on phones the two columns stack.
+var V14_GNAV = [['markets', 'Markets'], ['commod', 'Commodities & food'], ['rates', 'Rates & risk'], ['trade', 'Trade'], ['climate', 'Climate'], ['all', 'All']];
+var V14_GMAP = [[/^Stock Indices/i, 'markets'], [/^Historical Trend/i, 'markets'], [/^Crypto/i, 'markets'], [/^Key Commodities/i, 'commod'], [/^Imported staples/i, 'commod'],
+  [/^Domestic food/i, 'commod'], [/^Global risk/i, 'rates'], [/^Central Bank/i, 'rates'], [/^PMI/i, 'rates'], [/^Indonesia Strategic/i, 'rates'], [/^Trade by/i, 'trade'], [/^Climate/i, 'climate']];
+function v14GeoGrid() { var sec = document.getElementById('s-geoeconomy'); return sec ? (sec.querySelector('[data-v14grid]') || sec.querySelector('div[style*="grid-template-columns:60% 40%"]')) : null; }
+function v14GeoNav() {
+  var sec = document.getElementById('s-geoeconomy'), grid = v14GeoGrid();
+  if (!sec || !grid || document.getElementById('v14GNav')) return;
+  grid.setAttribute('data-v14grid', '1');
+  grid.children[1].insertAdjacentHTML('beforeend',
+    '<div class="tlb" style="margin-top:10px">Climate and trade rules <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text2)">(checked weekly against official sources)</span></div>' +
+    '<div class="card gap" id="v14Climate"><div style="font-size:10px;color:var(--text2)">Loading&hellip;</div></div>');
+  [].forEach.call(grid.children, function (col) {
+    var g = 'markets';
+    [].forEach.call(col.children, function (el) {
+      if (el.classList.contains('tlb')) { var t = el.textContent.trim(); for (var i = 0; i < V14_GMAP.length; i++) if (V14_GMAP[i][0].test(t)) { g = V14_GMAP[i][1]; break; } }
+      el.setAttribute('data-g', g);
+    });
+  });
+  var bar = document.createElement('div');
+  bar.id = 'v14GNav';
+  bar.style.cssText = 'position:sticky;top:0;z-index:6;background:var(--bg);padding:8px 0;margin-bottom:8px;display:flex;gap:6px;overflow-x:auto;white-space:nowrap';
+  bar.innerHTML = V14_GNAV.map(function (n) { return '<button class="rbtn" data-gn="' + n[0] + '" onclick="v14GeoShow(\'' + n[0] + '\')" style="flex:0 0 auto">' + n[1] + '</button>'; }).join('');
+  var fx = sec.querySelector('.g4');
+  sec.insertBefore(bar, fx || grid);
+  var pref = 'markets';
+  try { pref = localStorage.getItem('v14geo') || 'markets'; } catch (e) {}
+  v14GeoShow(pref);
+}
+function v14GeoShow(g) {
+  var grid = v14GeoGrid(); if (!grid) return;
+  var narrow = window.innerWidth < 760, cols = [].slice.call(grid.children), vis = [];
+  cols.forEach(function (col) {
+    var any = false;
+    [].forEach.call(col.children, function (el) { var on = g === 'all' || el.getAttribute('data-g') === g; el.style.display = on ? '' : 'none'; if (on) any = true; });
+    col.style.display = any ? '' : 'none'; if (any) vis.push(col);
+  });
+  grid.style.gridTemplateColumns = (vis.length === 2 && !narrow) ? '60% 40%' : '1fr';
+  [].forEach.call(document.querySelectorAll('#v14GNav button'), function (b) { b.style.background = b.getAttribute('data-gn') === g ? 'var(--teal)' : 'var(--navy)'; });
+  try { localStorage.setItem('v14geo', g); } catch (e) {}
+  if (g === 'climate' || g === 'all') v14LoadClimate();
+  setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 60);
+}
+window.addEventListener('resize', function () { var b = document.querySelector('#v14GNav button[style*="--teal"]'); var grid = v14GeoGrid(); if (b && grid) { var vis = [].filter.call(grid.children, function (c) { return c.style.display !== 'none'; }); var want = (vis.length === 2 && window.innerWidth >= 760) ? '60% 40%' : '1fr'; if (grid.style.gridTemplateColumns !== want) grid.style.gridTemplateColumns = want; } });
+
+var v14ClimateLoaded = 0;
+function v14LoadClimate() {
+  var box = document.getElementById('v14Climate'); if (!box || Date.now() - v14ClimateLoaded < 600000) return;
+  v14ClimateLoaded = Date.now();
+  fetch(V14.api + '/api/climate').then(function (r) { return r.json(); }).then(function (d) {
+    var w = d.watch || [], it = d.items || {};
+    if (!w.length) { box.innerHTML = '<div style="font-size:10px;color:var(--text2)">The first weekly check has not finished yet.</div>'; return; }
+    box.innerHTML = w.map(function (x) {
+      var i = it[x.id];
+      var head = '<div style="font-size:11px;font-weight:700;color:var(--ink)">' + v14esc(x.name) + '</div><div style="font-size:9px;color:var(--text2);margin-bottom:3px">Why it matters: ' + v14esc(x.why) + '</div>';
+      if (!i) return '<div style="padding:8px 0;border-bottom:1px solid var(--border)">' + head + '<div style="font-size:10px;color:var(--text2)">Not confirmed yet.</div></div>';
+      return '<div style="padding:8px 0;border-bottom:1px solid var(--border)">' + head +
+        '<div style="font-size:10px;color:var(--text);line-height:1.5"><b>Status:</b> ' + v14esc(i.status) + '</div>' +
+        '<div style="font-size:10px;color:var(--text);line-height:1.5"><b>Latest' + (i.latest_date ? ' (' + v14esc(i.latest_date) + ')' : '') + ':</b> ' + v14esc(i.latest) + '</div>' +
+        (i.next ? '<div style="font-size:10px;color:var(--text);line-height:1.5"><b>Next' + (i.next_date ? ' (' + v14esc(i.next_date) + ')' : '') + ':</b> ' + v14esc(i.next) + '</div>' : '') +
+        '<div style="font-size:9px;margin-top:2px"><a href="' + v14url(i.source_url) + '" target="_blank" rel="noopener" style="color:var(--teal)">' + v14esc(i.source_name || 'Source') + '</a>' + (i.official ? ' <span style="color:var(--text2)">(official)</span>' : '') + '</div></div>';
+    }).join('') + '<div style="font-size:9px;color:var(--text2);margin-top:6px">Updated ' + v14esc((d.updated || '').slice(0, 10)) + '. Found by Claude Haiku, verified by Claude Sonnet from the source, checked by Claude Opus.</div>';
+  }).catch(function () { box.innerHTML = '<div style="font-size:10px;color:var(--text2)">Could not load.</div>'; v14ClimateLoaded = 0; });
+}
+
+// ----------------------------------------------------------- Diplomacy: political change (9 Dec 2026)
+var v14PolLoaded = 0;
+function v14LoadPolitics() {
+  var box = document.getElementById('v14Politics'); if (!box || Date.now() - v14PolLoaded < 600000) return;
+  v14PolLoaded = Date.now();
+  var src = function (r) { return r.url ? '<a href="' + v14url(r.url) + '" target="_blank" rel="noopener" style="color:var(--teal)">' + v14esc(r.source || 'Official source') + '</a>' : ''; };
+  var th = 'style="text-align:left;font-size:9px;color:var(--text2);font-weight:700;padding:4px 6px;border-bottom:1px solid var(--border)"';
+  var td = 'style="font-size:10px;color:var(--text);padding:5px 6px;border-bottom:1px solid var(--border);vertical-align:top"';
+  fetch(V14.api + '/api/politics').then(function (r) { return r.json(); }).then(function (d) {
+    var L = d.leaders || [], E = d.elections || [], held = E.filter(function (e) { return e.state === 'held'; }).reverse(), next = E.filter(function (e) { return e.state !== 'held'; });
+    var tbl = function (head, rows) { return '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><tr>' + head.map(function (h) { return '<th ' + th + '>' + h + '</th>'; }).join('') + '</tr>' + rows.join('') + '</table></div>'; };
+    var h = '';
+    h += '<div class="ct" style="margin-bottom:4px">New heads of state and government</div>';
+    h += L.length ? tbl(['Country', 'Office', 'Who', 'Since', 'How', 'Source'], L.map(function (r) { return '<tr><td ' + td + '>' + v14esc(r.country) + '</td><td ' + td + '>' + v14esc(r.office) + '</td><td ' + td + '>' + v14esc(r.person) + (r.previous ? '<div style="font-size:9px;color:var(--text2)">after ' + v14esc(r.previous) + '</div>' : '') + '</td><td ' + td + '>' + v14esc(r.since) + '</td><td ' + td + '>' + v14esc(r.how) + '</td><td ' + td + '>' + src(r) + '</td></tr>'; }))
+      : '<div style="font-size:10px;color:var(--text2)">None confirmed by an official source yet.</div>';
+    h += '<div class="ct" style="margin:12px 0 4px">Recent elections</div>';
+    h += held.length ? tbl(['Country', 'Election', 'Date', 'Official result', 'Source'], held.map(function (r) { return '<tr><td ' + td + '>' + v14esc(r.country) + '</td><td ' + td + '>' + v14esc(r.election) + '</td><td ' + td + '>' + v14esc(r.date) + '</td><td ' + td + '>' + v14esc(r.result) + '</td><td ' + td + '>' + src(r) + '</td></tr>'; }))
+      : '<div style="font-size:10px;color:var(--text2)">None confirmed by an official source yet.</div>';
+    h += '<div class="ct" style="margin:12px 0 4px">Coming up</div>';
+    h += next.length ? tbl(['Country', 'Election', 'Date', 'Source'], next.map(function (r) { return '<tr><td ' + td + '>' + v14esc(r.country) + '</td><td ' + td + '>' + v14esc(r.election) + '</td><td ' + td + '>' + v14esc(r.date) + '</td><td ' + td + '>' + src(r) + '</td></tr>'; }))
+      : '<div style="font-size:10px;color:var(--text2)">None confirmed by an official source yet.</div>';
+    var n = d.note;
+    if (n && n.points && n.points.length) {
+      h += '<div class="ct" style="margin:12px 0 4px">Monthly note: opposition and ideology (' + v14esc(n.month) + ')</div><ul style="margin:0;padding-left:15px">' +
+        n.points.map(function (p) { return '<li style="font-size:10px;line-height:1.5;color:var(--text);margin-bottom:4px">' + v14esc(p.text) + ' <span style="font-size:9px">' + (p.articles || []).map(function (a) { return '<a href="' + v14url(a.url) + '" target="_blank" rel="noopener" style="color:var(--teal)">' + aiOutletLabel(a) + '</a>'; }).join(' &middot; ') + '</span></li>'; }).join('') + '</ul>';
+    }
+    h += '<div style="font-size:9px;color:var(--text2);margin-top:8px">Candidates come from Wikidata and web search. An entry is shown only when Claude Sonnet finds an official source (election commission, government, parliament, head of state\'s office or the UN) and Claude Opus confirms it.' + (d.updated ? ' Updated ' + v14esc(d.updated.slice(0, 10)) + '.' : ' The first check runs this week.') + '</div>';
+    box.innerHTML = h;
+  }).catch(function () { box.innerHTML = '<div style="font-size:10px;color:var(--text2)">Could not load.</div>'; v14PolLoaded = 0; });
+}
+
+// Hook the new loaders into tab switching.
+var _v14ShowSec = showSec;
+showSec = function (id, el) { _v14ShowSec(id, el); if (id === 'geoeconomy') setTimeout(v14GeoNav, 250); if (id === 'diplomacy') setTimeout(v14LoadPolitics, 300); };
+if (document.readyState !== 'loading') setTimeout(v14GeoNav, 400); else document.addEventListener('DOMContentLoaded', function () { setTimeout(v14GeoNav, 400); });
 
 </script>
 </body>
