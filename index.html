@@ -161,7 +161,7 @@ body{display:flex;flex-direction:column;min-height:100vh}
     <div>
       <div class="hdr-t">Geopolitics and Geoeconomic Monitor</div>
       <div class="hdr-s">Indonesian Institute for Foreign Affairs (IIFA), UIII</div>
-      <div class="hdr-s" style="font-size:9px;opacity:0.55;margin-top:1px;letter-spacing:0.2px">(Beta ver 14.0.3)</div>
+      <div class="hdr-s" style="font-size:9px;opacity:0.55;margin-top:1px;letter-spacing:0.2px">(Beta ver 15.0.0-trial)</div>
     </div>
   </div>
   <div class="hdr-r">
@@ -201,7 +201,7 @@ body{display:flex;flex-direction:column;min-height:100vh}
     </div>
   </div>
 
-  <div style="font-size:10px;color:var(--text2);line-height:1.55;margin:-4px 0 12px;padding:8px 12px;background:var(--card);border:0.5px solid var(--border);border-radius:var(--r)"><strong style="color:var(--text)">How to read the status.</strong> Each zone takes the status of its most serious event in the last 7 days, judged on two things: how grave the event is, and how directly it touches Indonesia (its territory, citizens, sea lanes, trade, prices or diplomacy). <b style="color:#3DBFB0">Low</b>: limited, or far from Indonesian interests. <b style="color:#EF9F27">Medium</b>: serious, or close to Indonesian interests. <b style="color:#E24B4A">High</b>: serious and close to Indonesian interests. <b style="color:#7A1F1F">Critical</b>: war spreading, a sea lane closed or relations cut, with direct effect on Indonesia. <span id="v14ArrowNote" style="display:none">Arrows compare with 7 days earlier.</span></div>
+  <div style="font-size:10px;color:var(--text2);line-height:1.55;margin:-4px 0 12px;padding:8px 12px;background:var(--card);border:0.5px solid var(--border);border-radius:var(--r)"><strong style="color:var(--text)">How to read the status.</strong> Each zone takes the status of its most serious event in the last 7 days, judged on two things: how grave the event is, and how directly it touches Indonesia (its territory, citizens, sea lanes, trade, prices or diplomacy). <b style="color:#3DBFB0">Low</b>: limited, or far from Indonesian interests. <b style="color:#EF9F27">Medium</b>: serious, or close to Indonesian interests. <b style="color:#E24B4A">High</b>: serious and close to Indonesian interests. <b style="color:#7A1F1F">Critical</b>: war spreading, a sea lane closed or relations cut, with direct effect on Indonesia. <span id="v14ArrowNote" style="display:none">Arrows compare with 7 days earlier.</span> A zone also moves up one level when serious events repeat on three or more days in a week, and stays at Medium or above while a conflict that touches Indonesia continues.</div>
   <!-- AI zone cards: grouped by intensity (Active / Watch / Stable). Dormant hidden. -->
   <div id="aiZonesContainer" style="display:flex;flex-direction:column;gap:14px;margin-bottom:14px">
     <div style="text-align:center;padding:40px;color:var(--text2);font-size:11px">Loading&hellip;</div>
@@ -381,7 +381,7 @@ body{display:flex;flex-direction:column;min-height:100vh}
       <button class="rbtn" onclick="document.getElementById('v14fQ').value='';v14LoadDiplo()">Clear</button>
     </div>
     <div id="v14Graph" style="width:100%;height:460px;background:var(--soft);border-radius:var(--r)"></div>
-    <div style="font-size:9px;color:var(--text2);margin:4px 0 10px;display:flex;gap:12px;flex-wrap:wrap"><span><b style="color:#E24B4A">&#9679;</b> Indonesia</span><span><b style="color:#0D3D5F">&#9679;</b> State</span><span><b style="color:#3DBFB0">&#9679;</b> IGO</span><span><b style="color:#5F5EA0">&#9679;</b> IFI</span><span><b style="color:#EF9F27">&#9679;</b> NGO</span><span><b style="color:#854F0B">&#9679;</b> Company</span><span>Hover a circle or line for details; scroll to zoom; drag to move; double-click a circle to filter the table.</span></div>
+    <div style="font-size:9px;color:var(--text2);margin:4px 0 10px;display:flex;gap:12px;flex-wrap:wrap"><span><b style="color:#E24B4A">&#9679;</b> Indonesia</span><span><b style="color:#0D3D5F">&#9679;</b> State</span><span><b style="color:#3DBFB0">&#9679;</b> IGO</span><span><b style="color:#5F5EA0">&#9679;</b> IFI</span><span><b style="color:#EF9F27">&#9679;</b> NGO</span><span><b style="color:#854F0B">&#9679;</b> Company</span><span>Hover a circle or line for details; click a circle to see only that actor and its news; scroll to zoom; drag to move.</span></div>
     <div id="v14InterTable" style="max-height:460px;overflow:auto"></div>
   </div>
 
@@ -2635,7 +2635,9 @@ function v14LoadDiplo() {
   fetch(V14.api + '/api/diplo?' + qs, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
     v14Diplo.rows = d.rows || []; v14Diplo.graph = d.graph; v14Diplo.loadedFor = key;
     v14RenderInterTable(); v14RenderGraph();
-    var c = document.getElementById('v14InterCount'); if (c) c.textContent = (d.count || 0) + ' interactions';
+    var c = document.getElementById('v14InterCount');
+    if (c) c.innerHTML = (d.count || 0) + ' interactions' + (f.q ? ' involving <strong>' + v14esc(f.q) + '</strong> &middot; <a href="#" onclick="document.getElementById(\'v14fQ\').value=\'\';v14LoadDiplo();return false;" style="color:var(--teal)">show all</a>' : '');
+    if (f.q) { var t = document.getElementById('v14InterTable'); if (t && t.scrollIntoView) t.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
   }).catch(function (e) { if (t) t.innerHTML = '<div style="padding:16px;color:#A32D2D;font-size:10px">Could not load interactions: ' + v14esc(e.message) + '</div>'; });
 }
 function v14DiploFilters() {
@@ -2709,8 +2711,20 @@ function v14RenderGraph() {
   if (v14Net) v14Net.destroy();
   box.innerHTML = '';
   v14Net = new vis.Network(box, data, options);
-  v14Net.once('stabilizationIterationsDone', function () { v14Net.setOptions({ physics: false }); });
-  v14Net.on('doubleClick', function (p) { if (p.nodes && p.nodes.length) v14PickActor(p.nodes[0]); });
+  // Zoom stays between "whole network fits" and 2.5x, so the graph cannot be lost off-screen.
+  var lim = { min: 0.3, max: 2.5 };
+  v14Net.once('stabilizationIterationsDone', function () {
+    v14Net.setOptions({ physics: false });
+    v14Net.fit({ animation: false });
+    lim.min = Math.min(v14Net.getScale() * 0.85, 1);
+  });
+  v14Net.on('zoom', function () {
+    var s = v14Net.getScale();
+    if (s < lim.min) v14Net.moveTo({ scale: lim.min });
+    else if (s > lim.max) v14Net.moveTo({ scale: lim.max });
+  });
+  // Clicking an actor filters the graph and the table (with its news sources) to that actor.
+  v14Net.on('click', function (p) { if (p.nodes && p.nodes.length) v14PickActor(p.nodes[0]); });
 }
 function v14PickActor(id) { var q = document.getElementById('v14fQ'); if (q) { q.value = id.replace(/\s*\(.*\)$/, ''); v14LoadDiplo(); } }
 function initDiploFeed() { v14LoadDiplo(); }
