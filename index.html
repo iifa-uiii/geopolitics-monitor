@@ -333,7 +333,7 @@ body{display:flex;flex-direction:column;min-height:100vh}
       <div class="card gap">
         <div class="ct" id="pmiHead">Latest release · <span class="lp" style="color:var(--teal)">loading</span></div>
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:4px" id="pmiGrid"></div>
-        <div style="font-size:9px;color:var(--text2);margin-top:6px;line-height:1.4" id="pmiNote">Above 50 = expansion. Claude Haiku finds each figure with web search; Claude Sonnet checks it independently and only confirmed figures are published, with the source link. Checked weekly.</div>
+        <div style="font-size:9px;color:var(--text2);margin-top:6px;line-height:1.4" id="pmiNote">Above 50 = expansion. Figures are gathered with Anthropic's Claude (API), checked against their sources and published with the source link. Checked weekly.</div>
       </div>
 
       <div class="tlb" style="margin-top:10px">Indonesia Strategic Indicators</div>
@@ -2037,7 +2037,7 @@ function renderRiskTable(){
 // ── INIT ──
 // =========================================================
 // AI WORKER WIRING v3 (dashboard v13.0.0, worker v5 + D1)
-// Source: https://iifa-api.pages.dev (Claude Haiku, KV cache)
+// Source: https://iifa-api.pages.dev (KV cache)
 // Geopolitics tab fully AI-driven. Diplomacy alerts uses old-style.
 // =========================================================
 var AI_WORKER_BASE = 'https://iifa-api.pages.dev';
@@ -2521,7 +2521,7 @@ function v14LoadNote(section) {
     box.innerHTML = '<ul style="margin:0;padding-left:16px">' + n.points.map(function (p) {
       var s = (p.sources || []).map(function (u, i) { return '<a href="' + v14url(u) + '" target="_blank" rel="noopener" style="color:var(--teal);text-decoration:none;font-size:9px">[' + (i + 1) + ']</a>'; }).join(' ');
       return '<li style="font-size:11px;line-height:1.55;margin-bottom:4px;color:var(--text)">' + v14esc(p.text) + ' ' + s + '</li>';
-    }).join('') + '</ul><div style="font-size:9px;color:var(--text2);margin-top:4px">Written by Claude Sonnet from the figures on this page, each point checked by Claude Opus &middot; ' + aiAge(n.generated_at) + '</div>';
+    }).join('') + '</ul><div style="font-size:9px;color:var(--text2);margin-top:4px">Written with Anthropic\'s Claude (API) from the figures on this page &middot; ' + aiAge(n.generated_at) + '</div>';
   }).catch(function () { box.innerHTML = '<div style="font-size:10px;color:var(--text2)">Note unavailable.</div>'; });
 }
 
@@ -2975,7 +2975,7 @@ function v14LoadClimate() {
         '<div style="font-size:10px;color:var(--text);line-height:1.5"><b>Latest' + (i.latest_date ? ' (' + v14esc(i.latest_date) + ')' : '') + ':</b> ' + v14esc(i.latest) + '</div>' +
         (i.next ? '<div style="font-size:10px;color:var(--text);line-height:1.5"><b>Next' + (i.next_date ? ' (' + v14esc(i.next_date) + ')' : '') + ':</b> ' + v14esc(i.next) + '</div>' : '') +
         '<div style="font-size:9px;margin-top:2px"><a href="' + v14url(i.source_url) + '" target="_blank" rel="noopener" style="color:var(--teal)">' + v14esc(i.source_name || 'Source') + '</a>' + (i.official ? ' <span style="color:var(--text2)">(official)</span>' : '') + '</div></div>';
-    }).join('') + '<div style="font-size:9px;color:var(--text2);margin-top:6px">Updated ' + v14esc((d.updated || '').slice(0, 10)) + '. Found by Claude Haiku, verified by Claude Sonnet from the source, checked by Claude Opus.</div>';
+    }).join('') + '<div style="font-size:9px;color:var(--text2);margin-top:6px">Updated ' + v14esc((d.updated || '').slice(0, 10)) + '. Compiled with Anthropic\'s Claude (API) and checked against the sources.</div>';
   }).catch(function () { box.innerHTML = '<div style="font-size:10px;color:var(--text2)">Could not load.</div>'; v14ClimateLoaded = 0; });
 }
 
@@ -3005,7 +3005,7 @@ function v14LoadPolitics() {
       h += '<div class="ct" style="margin:12px 0 4px">Monthly note: opposition and ideology (' + v14esc(n.month) + ')</div><ul style="margin:0;padding-left:15px">' +
         n.points.map(function (p) { return '<li style="font-size:10px;line-height:1.5;color:var(--text);margin-bottom:4px">' + v14esc(p.text) + ' <span style="font-size:9px">' + (p.articles || []).map(function (a) { return '<a href="' + v14url(a.url) + '" target="_blank" rel="noopener" style="color:var(--teal)">' + aiOutletLabel(a) + '</a>'; }).join(' &middot; ') + '</span></li>'; }).join('') + '</ul>';
     }
-    h += '<div style="font-size:9px;color:var(--text2);margin-top:8px">Candidates come from Wikidata and web search. An entry is shown only when Claude Sonnet finds an official source (election commission, government, parliament, head of state\'s office or the UN) and Claude Opus confirms it.' + (d.updated ? ' Updated ' + v14esc(d.updated.slice(0, 10)) + '.' : ' The first check runs this week.') + '</div>';
+    h += '<div style="font-size:9px;color:var(--text2);margin-top:8px">Shown only when an official source (election commission, government, parliament, head of state\'s office or the UN) confirms it. Compiled with Anthropic\'s Claude (API).' + (d.updated ? ' Updated ' + v14esc(d.updated.slice(0, 10)) + '.' : ' The first check runs this week.') + '</div>';
     box.innerHTML = h;
   }).catch(function () { box.innerHTML = '<div style="font-size:10px;color:var(--text2)">Could not load.</div>'; v14PolLoaded = 0; });
 }
