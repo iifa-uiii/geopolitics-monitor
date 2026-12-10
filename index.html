@@ -161,7 +161,7 @@ body{display:flex;flex-direction:column;min-height:100vh}
     <div>
       <div class="hdr-t">Geopolitics and Geoeconomic Monitor</div>
       <div class="hdr-s">Indonesian Institute for Foreign Affairs (IIFA), UIII</div>
-      <div class="hdr-s" style="font-size:9px;opacity:0.55;margin-top:1px;letter-spacing:0.2px">(Beta ver 15.1.1-trial)</div>
+      <div class="hdr-s" style="font-size:9px;opacity:0.55;margin-top:1px;letter-spacing:0.2px">(Beta ver 15.1.2-trial)</div>
     </div>
   </div>
   <div class="hdr-r">
@@ -372,7 +372,7 @@ body{display:flex;flex-direction:column;min-height:100vh}
     <span>Who is dealing with whom &middot; interaction database</span><span id="v14InterCount" style="font-size:9px;font-weight:600;color:var(--teal);text-transform:none;letter-spacing:0"></span>
   </div>
   <div class="card gap">
-    <div style="font-size:10px;line-height:1.55;color:var(--text);background:rgba(13,148,136,0.07);border-left:3px solid var(--teal);border-radius:6px;padding:8px 10px;margin-bottom:10px"><b>How to read this.</b> The links and counts show how often dealings between actors were <i>reported</i> in the news sources we monitor, not how often they actually happen. A thicker link does not mean two parties are closer or deal with each other more. Coverage is uneven: we read a limited set of outlets, mostly in English, so some countries, languages and regions are under-represented. <b>No link does not mean no contact.</b> Entries before September 2026 come from an automated news archive and are thinner than recent ones.</div>
+    <p style="font-size:9.5px;line-height:1.65;color:var(--text2);margin:0 0 12px;padding-bottom:10px;border-bottom:0.5px solid var(--border)"><span style="font-size:8.5px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--navy);margin-right:6px">Disclaimer</span>The graph reflects how often interactions appear in the news sources we monitor, not how often they occur, and the thickness of a link is not a measure of closeness. Our sources are limited and mostly in English, so some countries and regions are under-represented; the absence of a link does not mean the absence of contact. Entries before September 2026 come from an automated news archive and are less complete.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:10px;margin-bottom:8px">
       <select id="v14fDays" onchange="v14LoadDiplo()" class="rbtn" style="background:var(--navy)"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="730">All (since Jan 2025)</option></select>
       <select id="v14fAtype" onchange="v14LoadDiplo()" class="rbtn" style="background:var(--navy)"><option value="">All actor types</option><option value="state">States</option><option value="igo">Intergovernmental orgs</option><option value="ifi">Financial institutions</option><option value="ingo">International NGOs</option><option value="ngo_cso">NGOs and civil society</option><option value="company">Companies</option></select>
