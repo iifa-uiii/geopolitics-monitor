@@ -161,7 +161,7 @@ body{display:flex;flex-direction:column;min-height:100vh}
     <div>
       <div class="hdr-t">Geopolitics and Geoeconomic Monitor</div>
       <div class="hdr-s">Indonesian Institute for Foreign Affairs (IIFA), UIII</div>
-      <div class="hdr-s" style="font-size:9px;opacity:0.55;margin-top:1px;letter-spacing:0.2px">(Beta ver 15.1.2-trial)</div>
+      <div class="hdr-s" style="font-size:9px;opacity:0.55;margin-top:1px;letter-spacing:0.2px">(Beta ver 15.1.3-trial)</div>
     </div>
   </div>
   <div class="hdr-r">
@@ -372,9 +372,9 @@ body{display:flex;flex-direction:column;min-height:100vh}
     <span>Who is dealing with whom &middot; interaction database</span><span id="v14InterCount" style="font-size:9px;font-weight:600;color:var(--teal);text-transform:none;letter-spacing:0"></span>
   </div>
   <div class="card gap">
-    <p style="font-size:9.5px;line-height:1.65;color:var(--text2);margin:0 0 12px;padding-bottom:10px;border-bottom:0.5px solid var(--border)"><span style="font-size:8.5px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--navy);margin-right:6px">Disclaimer</span>The graph reflects how often interactions appear in the news sources we monitor, not how often they occur, and the thickness of a link is not a measure of closeness. Our sources are limited and mostly in English, so some countries and regions are under-represented; the absence of a link does not mean the absence of contact. Entries before September 2026 come from an automated news archive and are less complete.</p>
+    <p style="font-size:9.5px;line-height:1.65;color:var(--text2);margin:0 0 12px;padding-bottom:10px;border-bottom:0.5px solid var(--border)"><span style="font-size:8.5px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--navy);margin-right:6px">Disclaimer</span>The graph reflects how often interactions appear in the news sources we monitor, not how often they occur, and the thickness of a link is not a measure of closeness. Our sources are limited and mostly in English, so some countries and regions are under-represented; the absence of a link does not mean the absence of contact. Some entries come from an automated news archive and are less complete than recent ones.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:10px;margin-bottom:8px">
-      <select id="v14fDays" onchange="v14LoadDiplo()" class="rbtn" style="background:var(--navy)"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="730">All (since Jan 2025)</option></select>
+      <select id="v14fDays" onchange="v14LoadDiplo()" class="rbtn" style="background:var(--navy)"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select>
       <select id="v14fAtype" onchange="v14LoadDiplo()" class="rbtn" style="background:var(--navy)"><option value="">All actor types</option><option value="state">States</option><option value="igo">Intergovernmental orgs</option><option value="ifi">Financial institutions</option><option value="ingo">International NGOs</option><option value="ngo_cso">NGOs and civil society</option><option value="company">Companies</option></select>
       <select id="v14fItype" onchange="v14LoadDiplo()" class="rbtn" style="background:var(--navy)"><option value="">All interaction types</option><option value="meeting">Meeting</option><option value="negotiation">Negotiation</option><option value="agreement">Agreement</option><option value="material_cooperation">Material cooperation</option><option value="demand_criticism">Demand or criticism</option><option value="pressure">Pressure</option></select>
       <label style="display:flex;align-items:center;gap:4px;color:var(--navy);font-weight:600"><input type="checkbox" id="v14fIndo" onchange="v14LoadDiplo()"> Indonesia only</label>
@@ -2681,7 +2681,19 @@ function v14RenderGraph() {
   }
   var base = function (s) { return String(s || '').replace(/\s*\(.*\)\s*$/, '').trim(); };
   var NM = {}, EM = {};
-  v14Diplo.rows.forEach(function (r) {
+  var G = v14Diplo.graph;
+  if (G && G.edges && G.edges.length) {
+    // Whole window, counted on the server (the table only lists the latest rows).
+    var TOP = {}; v14Diplo.rows.forEach(function (r) { var k = [base(r.a), base(r.b)].sort().join('|') + '|' + r.itype; (TOP[k] = TOP[k] || []).length < 4 && TOP[k].push(r.topic); });
+    (G.nodes || []).forEach(function (n) { var k = base(n.id); NM[k] = NM[k] || { id: k, type: n.type, cc: n.cc, count: 0, partners: {} }; NM[k].count += n.count; });
+    G.edges.forEach(function (e) {
+      var a = base(e.a), b = base(e.b); if (a === b) return;
+      [[a, e], [b, e]].forEach(function (x) { NM[x[0]] = NM[x[0]] || { id: x[0], type: 'other', cc: null, count: e.count, partners: {} }; });
+      NM[a].partners[b] = 1; NM[b].partners[a] = 1;
+      var k = [a, b].sort().join('|') + '|' + e.itype;
+      EM[k] = EM[k] || { from: a, to: b, itype: e.itype, count: 0, topics: TOP[k] || [] }; EM[k].count += e.count;
+    });
+  } else v14Diplo.rows.forEach(function (r) {
     [[r.a, r.a_type, r.a_cc], [r.b, r.b_type, r.b_cc]].forEach(function (x) { var k = base(x[0]); NM[k] = NM[k] || { id: k, type: x[1], cc: x[2], count: 0, partners: {} }; NM[k].count++; });
     var a = base(r.a), b = base(r.b); if (a === b) return;
     NM[a].partners[b] = 1; NM[b].partners[a] = 1;
@@ -2701,7 +2713,7 @@ function v14RenderGraph() {
   var edges = Object.keys(EM).map(function (k) {
     var e = EM[k], tip = document.createElement('div');
     tip.style.cssText = 'font:11px/1.4 sans-serif;max-width:260px';
-    tip.innerHTML = '<b>' + v14esc(e.from) + ' &ndash; ' + v14esc(e.to) + '</b><br>' + v14esc(V14_ITYPE[e.itype] || e.itype) + ' &times;' + e.count + '<br><span style="color:#5a7a90">' + v14esc(e.topics.join('; ')) + '</span>';
+    tip.innerHTML = '<b>' + v14esc(e.from) + ' &ndash; ' + v14esc(e.to) + '</b><br>' + v14esc(V14_ITYPE[e.itype] || e.itype) + ' &times;' + e.count + (e.topics.length ? '<br><span style="color:#5a7a90">' + v14esc(e.topics.join('; ')) + '</span>' : '');
     return { from: e.from, to: e.to, value: e.count, title: tip, color: { color: V14_ICOL[e.itype] || '#ccc', opacity: 0.6, highlight: V14_ICOL[e.itype] || '#ccc', hover: V14_ICOL[e.itype] || '#ccc' }, smooth: { type: 'continuous' } };
   });
   var data = { nodes: new vis.DataSet(nodes), edges: new vis.DataSet(edges) };
