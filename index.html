@@ -148,6 +148,7 @@ body{display:flex;flex-direction:column;min-height:100vh}
 })();
 </script>
 <style>:root{--ink:#0D3D5F;--soft:#f3f7f9}@media(prefers-color-scheme:dark){:root{--ink:#e6f2f8;--soft:#13304a}}</style>
+<style>@media(max-width:760px){.v14ZoneGrid{grid-template-columns:1fr!important}}</style>
 </head>
 <body>
 
@@ -161,7 +162,7 @@ body{display:flex;flex-direction:column;min-height:100vh}
     <div>
       <div class="hdr-t">Geopolitics and Geoeconomic Monitor</div>
       <div class="hdr-s">Indonesian Institute for Foreign Affairs (IIFA), UIII</div>
-      <div class="hdr-s" style="font-size:9px;opacity:0.55;margin-top:1px;letter-spacing:0.2px">(Beta ver 15.1.4-trial)</div>
+      <div class="hdr-s" style="font-size:9px;opacity:0.55;margin-top:1px;letter-spacing:0.2px">(Beta ver 15.2.0-trial)</div>
     </div>
   </div>
   <div class="hdr-r">
@@ -2384,6 +2385,7 @@ var STATUS_THEME = {
   'Rendah': { en: 'Low',      color: '#0f6e66', border: '#3DBFB0', bg: 'rgba(61,191,176,0.13)', badge: 'background:#3DBFB0;color:#fff' }
 };
 var STATUS_ORDER = ['Kritis', 'Tinggi', 'Sedang', 'Rendah'];
+var V14_RIVALRY = ['us_china', 'us_russia', 'europe_nato'];
 var JALUR_LABEL = { trade: 'Trade', finance: 'Finance', energy: 'Energy', shipping: 'Shipping', supply: 'Supply chains', citizens: 'Indonesian citizens', security: 'Security', diplomacy: 'Diplomacy' };
 var TREND = { up: ['&#9650;', '#A32D2D', 'Higher than 7 days ago'], down: ['&#9660;', '#0f6e66', 'Lower than 7 days ago'], flat: ['&#9654;', '#5a7a90', 'Same as 7 days ago'], 'new': ['&#9679;', '#854F0B', 'No assessment 7 days ago'] };
 
@@ -2445,17 +2447,31 @@ function renderAIZones(matrix) {
   if (an) an.style.display = matrix.some(function (z) { return TREND[z.trend]; }) ? 'inline' : 'none';
   var shown = matrix.filter(function (z) { return z.held || (z.events && z.events.length); });
   var quiet = matrix.filter(function (z) { return !z.held && !(z.events && z.events.length); });
+  // Two kinds of zone (Yus, 11 Dec 2026): places with conflict or tension, and rivalry between major powers.
+  var isRiv = function (z) { return z.group === 'rivalry' || V14_RIVALRY.indexOf(z.zone_id) >= 0; };
+  var block = function (list) {
+    var out = '';
+    STATUS_ORDER.forEach(function (st) {
+      var zs = list.filter(function (z) { return !z.held && z.status === st; });
+      if (!zs.length) return;
+      var th = STATUS_THEME[st];
+      out += '<div style="padding:7px 12px;background:' + th.bg + ';border-radius:var(--r);border-left:4px solid ' + th.border + ';margin-bottom:8px">' +
+        '<span style="font-size:10px;font-weight:800;color:' + th.color + ';letter-spacing:0.6px;text-transform:uppercase">' + th.en + ' &middot; ' + zs.length + ' zone' + (zs.length !== 1 ? 's' : '') + '</span></div>' +
+        '<div class="v14ZoneGrid" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:6px;align-items:start">' + zs.map(aiZoneCard).join('') + '</div>';
+    });
+    var held = list.filter(function (z) { return z.held; });
+    if (held.length) out += '<div class="v14ZoneGrid" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">' + held.map(aiZoneCard).join('') + '</div>';
+    return out;
+  };
+  var head = function (title, sub, first) {
+    return '<div style="margin:' + (first ? '0' : '18px') + ' 0 10px;padding-bottom:6px;border-bottom:0.5px solid var(--border)">' +
+      '<div style="font-size:11px;font-weight:800;color:var(--navy);letter-spacing:0.8px;text-transform:uppercase">' + title + '</div>' +
+      '<div style="font-size:10px;color:var(--text2);margin-top:2px">' + sub + '</div></div>';
+  };
+  var reg = shown.filter(function (z) { return !isRiv(z); }), riv = shown.filter(isRiv);
   var html = '';
-  STATUS_ORDER.forEach(function (st) {
-    var zs = shown.filter(function (z) { return !z.held && z.status === st; });
-    if (!zs.length) return;
-    var th = STATUS_THEME[st];
-    html += '<div style="padding:7px 12px;background:' + th.bg + ';border-radius:var(--r);border-left:4px solid ' + th.border + ';margin-bottom:8px">' +
-      '<span style="font-size:10px;font-weight:800;color:' + th.color + ';letter-spacing:0.6px;text-transform:uppercase">' + th.en + ' &middot; ' + zs.length + ' zone' + (zs.length !== 1 ? 's' : '') + '</span></div>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:6px;align-items:start">' + zs.map(aiZoneCard).join('') + '</div>';
-  });
-  var held = shown.filter(function (z) { return z.held; });
-  if (held.length) html += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">' + held.map(aiZoneCard).join('') + '</div>';
+  if (reg.length) html += head('Conflict and regions', 'Places where fighting, unrest or territorial disputes are under way.', true) + block(reg);
+  if (riv.length) html += head('Great-power rivalry', 'Relations between major powers: trade and technology curbs, sanctions, arms control, summits and military incidents between them.', !reg.length) + block(riv);
   container.innerHTML = html || '<div style="text-align:center;padding:30px;color:var(--text2);font-size:11px">No events in the monitored zones this cycle.</div>';
   var box = document.getElementById('aiDormantNote');
   if (box) {
