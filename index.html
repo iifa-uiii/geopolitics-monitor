@@ -162,7 +162,7 @@ body{display:flex;flex-direction:column;min-height:100vh}
     <div>
       <div class="hdr-t">Geopolitics and Geoeconomic Monitor</div>
       <div class="hdr-s">Indonesian Institute for Foreign Affairs (IIFA), UIII</div>
-      <div class="hdr-s" style="font-size:9px;opacity:0.55;margin-top:1px;letter-spacing:0.2px">(Beta ver 15.2.2-trial)</div>
+      <div class="hdr-s" style="font-size:9px;opacity:0.55;margin-top:1px;letter-spacing:0.2px">(Beta ver 15.2.3-trial)</div>
     </div>
   </div>
   <div class="hdr-r">
@@ -202,7 +202,8 @@ body{display:flex;flex-direction:column;min-height:100vh}
     </div>
   </div>
 
-  <div style="font-size:10px;color:var(--text2);line-height:1.55;margin:-4px 0 12px;padding:8px 12px;background:var(--card);border:0.5px solid var(--border);border-radius:var(--r)"><strong style="color:var(--text)">How to read the status.</strong> Each zone takes the status of its most serious event in the last 7 days, judged on two things: how grave the event is, and how directly it touches Indonesia (its territory, citizens, sea lanes, trade, prices or diplomacy). <b style="color:#3DBFB0">Low</b>: limited, or far from Indonesian interests. <b style="color:#EF9F27">Medium</b>: serious, or close to Indonesian interests. <b style="color:#E24B4A">High</b>: serious and close to Indonesian interests. <b style="color:#7A1F1F">Critical</b>: war spreading, a sea lane closed or relations cut, with direct effect on Indonesia. <span id="v14ArrowNote" style="display:none">Arrows compare with 7 days earlier.</span> A zone also moves up one level when serious events repeat on three or more days in a week, and stays at Medium or above while a conflict that touches Indonesia continues.</div>
+  <div id="v14StatusKeyFull" style="font-size:10px;color:var(--text2);line-height:1.55;margin:-4px 0 12px;padding:8px 12px;background:var(--card);border:0.5px solid var(--border);border-radius:var(--r)"><strong style="color:var(--text)">How to read the status.</strong> Each zone takes the status of its most serious event in the last 7 days, judged on two things: how grave the event is, and how directly it touches Indonesia (its territory, citizens, sea lanes, trade, prices or diplomacy). <b style="color:#3DBFB0">Low</b>: limited, or far from Indonesian interests. <b style="color:#EF9F27">Medium</b>: serious, or close to Indonesian interests. <b style="color:#E24B4A">High</b>: serious and close to Indonesian interests. <b style="color:#7A1F1F">Critical</b>: war spreading, a sea lane closed or relations cut, with direct effect on Indonesia. <span id="v14ArrowNote" style="display:none">Arrows compare with 7 days earlier.</span> A zone also moves up one level when serious events repeat on three or more days in a week, and stays at Medium or above while a conflict that touches Indonesia continues.</div>
+<div id="v14StatusKey" aria-hidden="true" style="position:fixed;left:0;right:0;z-index:90;display:none;justify-content:center;pointer-events:none"><div style="pointer-events:auto;max-width:1100px;margin:6px 12px 0;font-size:10px;line-height:1.45;color:var(--text2);background:var(--card);border:0.5px solid var(--border);border-radius:var(--r);padding:5px 12px;box-shadow:0 2px 8px rgba(0,0,0,.08)"><b style="color:#3DBFB0">Low</b> limited or far from Indonesia &middot; <b style="color:#EF9F27">Medium</b> serious, or close to Indonesia &middot; <b style="color:#E24B4A">High</b> serious and close to Indonesia &middot; <b style="color:#7A1F1F">Critical</b> war spreading, sea lane closed or relations cut, direct effect on Indonesia</div></div>
   <!-- AI zone cards: grouped by intensity (Active / Watch / Stable). Dormant hidden. -->
   <div id="aiZonesContainer" style="display:flex;flex-direction:column;gap:14px;margin-bottom:14px">
     <div style="text-align:center;padding:40px;color:var(--text2);font-size:11px">Loading&hellip;</div>
@@ -3048,6 +3049,21 @@ function v14LoadPolitics() {
 var _v14ShowSec = showSec;
 showSec = function (id, el) { _v14ShowSec(id, el); if (id === 'geoeconomy') setTimeout(v14GeoNav, 250); if (id === 'diplomacy') setTimeout(v14LoadPolitics, 300); };
 if (document.readyState !== 'loading') setTimeout(v14GeoNav, 400); else document.addEventListener('DOMContentLoaded', function () { setTimeout(v14GeoNav, 400); });
+
+// ----------------------------------------------------------- status key that follows the scroll (Yus, 14 Dec 2026)
+// The full "How to read the status" box sits above the zone cards; once it scrolls away, a one-line key stays under the
+// navigation bar until the last zone card has gone.
+function v14StatusKeyTick() {
+  var key = document.getElementById('v14StatusKey'), full = document.getElementById('v14StatusKeyFull'), zones = document.getElementById('aiZonesContainer');
+  if (!key || !full || !zones) return;
+  var sec = document.getElementById('s-geopolitics');
+  var nav = document.querySelector('.nav'), top = nav ? nav.getBoundingClientRect().bottom : 0;
+  var show = sec && sec.classList.contains('active') && full.getBoundingClientRect().bottom < top && zones.getBoundingClientRect().bottom > top + 60;
+  key.style.top = top + 'px';
+  key.style.display = show ? 'flex' : 'none';
+}
+window.addEventListener('scroll', v14StatusKeyTick, { passive: true });
+window.addEventListener('resize', v14StatusKeyTick);
 
 </script>
 </body>
