@@ -162,7 +162,7 @@ body{display:flex;flex-direction:column;min-height:100vh}
     <div>
       <div class="hdr-t">Geopolitics and Geoeconomic Monitor</div>
       <div class="hdr-s">Indonesian Institute for Foreign Affairs (IIFA), UIII</div>
-      <div class="hdr-s" style="font-size:9px;opacity:0.55;margin-top:1px;letter-spacing:0.2px">(Beta ver 15.2.0-trial)</div>
+      <div class="hdr-s" style="font-size:9px;opacity:0.55;margin-top:1px;letter-spacing:0.2px">(Beta ver 15.2.1-trial)</div>
     </div>
   </div>
   <div class="hdr-r">
@@ -379,11 +379,12 @@ body{display:flex;flex-direction:column;min-height:100vh}
       <select id="v14fAtype" onchange="v14LoadDiplo()" class="rbtn" style="background:var(--navy)"><option value="">All actor types</option><option value="state">States</option><option value="igo">Intergovernmental orgs</option><option value="ifi">Financial institutions</option><option value="ingo">International NGOs</option><option value="ngo_cso">NGOs and civil society</option><option value="company">Companies</option></select>
       <select id="v14fItype" onchange="v14LoadDiplo()" class="rbtn" style="background:var(--navy)"><option value="">All interaction types</option><option value="meeting">Meeting</option><option value="negotiation">Negotiation</option><option value="agreement">Agreement</option><option value="material_cooperation">Material cooperation</option><option value="demand_criticism">Demand or criticism</option><option value="pressure">Pressure</option></select>
       <label style="display:flex;align-items:center;gap:4px;color:var(--navy);font-weight:600"><input type="checkbox" id="v14fIndo" onchange="v14LoadDiplo()"> Indonesia only</label>
-      <input id="v14fQ" placeholder="Actor, e.g. China, WTO" onkeydown="if(event.key==='Enter')v14LoadDiplo()" style="border:0.5px solid var(--border);border-radius:6px;padding:4px 8px;font-size:10px;min-width:160px">
+      <input id="v14fQ" type="search" list="v14ActorList" autocomplete="off" placeholder="Actor, e.g. China, WTO, OpenAI" oninput="v14TypeActor()" onkeydown="if(event.key==='Enter'){clearTimeout(v14QTimer);v14LoadDiplo()}" style="border:0.5px solid var(--border);border-radius:6px;padding:4px 8px;font-size:10px;min-width:180px"><datalist id="v14ActorList"></datalist>
+      <button class="rbtn" onclick="clearTimeout(v14QTimer);v14LoadDiplo()">Search</button>
       <button class="rbtn" onclick="document.getElementById('v14fQ').value='';v14LoadDiplo()">Clear</button>
     </div>
     <div id="v14Graph" style="width:100%;height:460px;background:var(--soft);border-radius:var(--r)"></div>
-    <div style="font-size:9px;color:var(--text2);margin:4px 0 10px;display:flex;gap:12px;flex-wrap:wrap"><span><b style="color:#E24B4A">&#9679;</b> Indonesia</span><span><b style="color:#0D3D5F">&#9679;</b> State</span><span><b style="color:#3DBFB0">&#9679;</b> IGO</span><span><b style="color:#5F5EA0">&#9679;</b> IFI</span><span><b style="color:#EF9F27">&#9679;</b> NGO</span><span><b style="color:#854F0B">&#9679;</b> Company</span><span>Hover a circle or line for details; click a circle to see only that actor and its news; scroll to zoom; drag to move.</span></div>
+    <div style="font-size:9px;color:var(--text2);margin:4px 0 10px;display:flex;gap:12px;flex-wrap:wrap"><span><b style="color:#E24B4A">&#9679;</b> Indonesia</span><span><b style="color:#0D3D5F">&#9679;</b> State</span><span><b style="color:#3DBFB0">&#9679;</b> IGO</span><span><b style="color:#5F5EA0">&#9679;</b> IFI</span><span><b style="color:#EF9F27">&#9679;</b> NGO</span><span><b style="color:#854F0B">&#9679;</b> Company</span><span>Hover a circle or line for details; click a circle to see only that actor and its news; scroll to zoom; drag to move.</span> <span id="v14GraphNote"></span></div>
     <div id="v14InterTable" style="max-height:460px;overflow:auto"></div>
   </div>
 
@@ -2653,6 +2654,7 @@ function v14LoadDiplo() {
   var qs = 'days=' + f.days + '&limit=400' + (f.indonesia ? '&indonesia=1' : '') + (f.atype ? '&actor_type=' + f.atype : '') + (f.itype ? '&itype=' + f.itype : '') + (f.q ? '&actor=' + encodeURIComponent(f.q) : '');
   fetch(V14.api + '/api/diplo?' + qs, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
     v14Diplo.rows = d.rows || []; v14Diplo.graph = d.graph; v14Diplo.loadedFor = key;
+    if (d.actors) { var dl = document.getElementById('v14ActorList'); if (dl) dl.innerHTML = d.actors.map(function (a) { return '<option value="' + v14esc(a) + '">'; }).join(''); }
     v14RenderInterTable(); v14RenderGraph();
     var c = document.getElementById('v14InterCount');
     if (c) c.innerHTML = (d.count || 0) + ' interactions' + (f.q ? ' involving <strong>' + v14esc(f.q) + '</strong> &middot; <a href="#" onclick="document.getElementById(\'v14fQ\').value=\'\';v14LoadDiplo();return false;" style="color:var(--teal)">show all</a>' : '');
@@ -2698,31 +2700,20 @@ function v14RenderGraph() {
   var base = function (s) { return String(s || '').replace(/\s*\(.*\)\s*$/, '').trim(); };
   var NM = {}, EM = {};
   var G = v14Diplo.graph;
-  if (G && G.edges && G.edges.length) {
-    // Whole window, counted on the server (the table only lists the latest rows).
-    var TOP = {}; v14Diplo.rows.forEach(function (r) { var k = [base(r.a), base(r.b)].sort().join('|') + '|' + r.itype; (TOP[k] = TOP[k] || []).length < 4 && TOP[k].push(r.topic); });
-    (G.nodes || []).forEach(function (n) { var k = base(n.id); NM[k] = NM[k] || { id: k, type: n.type, cc: n.cc, count: 0, partners: {} }; NM[k].count += n.count; });
-    G.edges.forEach(function (e) {
-      var a = base(e.a), b = base(e.b); if (a === b) return;
-      [[a, e], [b, e]].forEach(function (x) { NM[x[0]] = NM[x[0]] || { id: x[0], type: 'other', cc: null, count: e.count, partners: {} }; });
-      NM[a].partners[b] = 1; NM[b].partners[a] = 1;
-      var k = [a, b].sort().join('|') + '|' + e.itype;
-      EM[k] = EM[k] || { from: a, to: b, itype: e.itype, count: 0, topics: TOP[k] || [] }; EM[k].count += e.count;
-    });
-  } else v14Diplo.rows.forEach(function (r) {
-    [[r.a, r.a_type, r.a_cc], [r.b, r.b_type, r.b_cc]].forEach(function (x) { var k = base(x[0]); NM[k] = NM[k] || { id: k, type: x[1], cc: x[2], count: 0, partners: {} }; NM[k].count++; });
-    var a = base(r.a), b = base(r.b); if (a === b) return;
-    NM[a].partners[b] = 1; NM[b].partners[a] = 1;
-    var k = [a, b].sort().join('|') + '|' + r.itype;
-    EM[k] = EM[k] || { from: a, to: b, itype: r.itype, count: 0, topics: [] }; EM[k].count++; if (EM[k].topics.length < 4) EM[k].topics.push(r.topic);
-  });
+  if (G && G.nodes) {
+    // Server sends one name per actor and every link between the actors it draws (14 Dec 2026).
+    G.nodes.forEach(function (n) { NM[n.id] = { id: n.id, type: n.type, cc: n.cc, count: n.count, nPartners: n.partners, nShown: n.partners_shown }; });
+    (G.edges || []).forEach(function (e) { var k = e.a + '|' + e.b + '|' + e.itype; EM[k] = { from: e.a, to: e.b, itype: e.itype, count: e.count, topics: e.topics || [] }; });
+  }
+  var note = document.getElementById('v14GraphNote');
+  if (note) note.innerHTML = G && G.actors_total > G.actors_shown ? 'Showing the ' + G.actors_shown + ' most active of ' + G.actors_total + ' actors in this period. Search an actor to see all of its links.' : '';
   var NCOL = { state: '#0D3D5F', igo: '#3DBFB0', ifi: '#5F5EA0', ingo: '#EF9F27', ngo_cso: '#EF9F27', company: '#854F0B', other: '#9aa8b2' };
   var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   var nodes = Object.keys(NM).map(function (k) {
     var n = NM[k], isId = /^indonesia$/i.test(k) || n.cc === 'ID';
     var tip = document.createElement('div');
     tip.style.cssText = 'font:11px/1.4 sans-serif;max-width:240px';
-    tip.innerHTML = '<b>' + v14esc(k) + '</b><br>' + v14esc(V14_ATYPE[n.type] || n.type) + (n.cc ? ' &middot; ' + v14esc(n.cc) : '') + '<br>' + n.count + ' interaction' + (n.count > 1 ? 's' : '') + ' with ' + Object.keys(n.partners).length + ' actor' + (Object.keys(n.partners).length !== 1 ? 's' : '');
+    tip.innerHTML = '<b>' + v14esc(k) + '</b><br>' + v14esc(V14_ATYPE[n.type] || n.type) + (n.cc ? ' &middot; ' + v14esc(n.cc) : '') + '<br>' + n.count + ' interaction' + (n.count > 1 ? 's' : '') + ' with ' + n.nPartners + ' actor' + (n.nPartners !== 1 ? 's' : '') + (n.nShown < n.nPartners ? ' (' + (n.nPartners - n.nShown) + ' not drawn here; click to see all)' : '');
     return { id: k, label: (n.count >= 2 || isId) ? k : undefined, title: tip, value: n.count, shape: 'dot', color: { background: isId ? '#E24B4A' : NCOL[n.type] || '#9aa8b2', border: dark ? '#0e2337' : '#ffffff', highlight: { background: '#EF9F27', border: '#fff' }, hover: { background: '#EF9F27', border: '#fff' } },
       font: { size: 11, color: dark ? '#d8eaf5' : '#0D3D5F', strokeWidth: 3, strokeColor: dark ? '#0e2337' : '#ffffff' } };
   });
@@ -2757,6 +2748,8 @@ function v14RenderGraph() {
   // Clicking an actor filters the graph and the table (with its news sources) to that actor.
   v14Net.on('click', function (p) { if (p.nodes && p.nodes.length) v14PickActor(p.nodes[0]); });
 }
+var v14QTimer = null;
+function v14TypeActor() { clearTimeout(v14QTimer); v14QTimer = setTimeout(function () { var v = (document.getElementById('v14fQ') || {}).value || ''; if (!v.trim() || v.trim().length >= 2) v14LoadDiplo(); }, 600); }
 function v14PickActor(id) { var q = document.getElementById('v14fQ'); if (q) { q.value = id.replace(/\s*\(.*\)$/, ''); v14LoadDiplo(); } }
 function initDiploFeed() { v14LoadDiplo(); }
 function refreshDiploFeed() { v14Diplo.loadedFor = null; v14LoadDiplo(); }
