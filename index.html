@@ -162,7 +162,7 @@ body{display:flex;flex-direction:column;min-height:100vh}
     <div>
       <div class="hdr-t">Geopolitics and Geoeconomic Monitor</div>
       <div class="hdr-s">Indonesian Institute for Foreign Affairs (IIFA), UIII</div>
-      <div class="hdr-s" style="font-size:9px;opacity:0.55;margin-top:1px;letter-spacing:0.2px">(Beta ver 15.2.1-trial)</div>
+      <div class="hdr-s" style="font-size:9px;opacity:0.55;margin-top:1px;letter-spacing:0.2px">(Beta ver 15.2.2-trial)</div>
     </div>
   </div>
   <div class="hdr-r">
@@ -384,7 +384,7 @@ body{display:flex;flex-direction:column;min-height:100vh}
       <button class="rbtn" onclick="document.getElementById('v14fQ').value='';v14LoadDiplo()">Clear</button>
     </div>
     <div id="v14Graph" style="width:100%;height:460px;background:var(--soft);border-radius:var(--r)"></div>
-    <div style="font-size:9px;color:var(--text2);margin:4px 0 10px;display:flex;gap:12px;flex-wrap:wrap"><span><b style="color:#E24B4A">&#9679;</b> Indonesia</span><span><b style="color:#0D3D5F">&#9679;</b> State</span><span><b style="color:#3DBFB0">&#9679;</b> IGO</span><span><b style="color:#5F5EA0">&#9679;</b> IFI</span><span><b style="color:#EF9F27">&#9679;</b> NGO</span><span><b style="color:#854F0B">&#9679;</b> Company</span><span>Hover a circle or line for details; click a circle to see only that actor and its news; scroll to zoom; drag to move.</span> <span id="v14GraphNote"></span></div>
+    <div style="font-size:9px;color:var(--text2);margin:4px 0 10px;display:flex;gap:12px;flex-wrap:wrap"><span><b style="color:#E24B4A">&#9679;</b> Indonesia</span><span><b style="color:#0D3D5F">&#9679;</b> State</span><span><b style="color:#3DBFB0">&#9679;</b> IGO</span><span><b style="color:#5F5EA0">&#9679;</b> IFI</span><span><b style="color:#EF9F27">&#9679;</b> NGO</span><span><b style="color:#854F0B">&#9679;</b> Company</span><span>Hover a circle or line for details; click a circle to see only that actor and its news; scroll or use + and − to zoom; ◎ re-centres; drag to move.</span> <span id="v14GraphNote"></span></div>
     <div id="v14InterTable" style="max-height:460px;overflow:auto"></div>
   </div>
 
@@ -2745,11 +2745,23 @@ function v14RenderGraph() {
     if (s < lim.min) v14Net.moveTo({ scale: lim.min });
     else if (s > lim.max) v14Net.moveTo({ scale: lim.max });
   });
+  // Zoom and re-centre buttons (Yus, 14 Dec 2026).
+  box.style.position = 'relative';
+  var ctl = document.createElement('div');
+  ctl.style.cssText = 'position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:4px;z-index:5';
+  [['+', 'Zoom in', function () { v14Zoom(1.3, lim); }], ['\u2212', 'Zoom out', function () { v14Zoom(1 / 1.3, lim); }], ['\u25CE', 'Back to centre', function () { v14Net.fit({ animation: { duration: 300 } }); }]].forEach(function (b) {
+    var el = document.createElement('button');
+    el.type = 'button'; el.textContent = b[0]; el.title = b[1]; el.setAttribute('aria-label', b[1]);
+    el.style.cssText = 'width:30px;height:30px;border:0.5px solid var(--border);border-radius:6px;background:var(--card);color:var(--ink);font:600 16px/1 sans-serif;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12)';
+    el.onclick = b[2]; ctl.appendChild(el);
+  });
+  box.appendChild(ctl);
   // Clicking an actor filters the graph and the table (with its news sources) to that actor.
   v14Net.on('click', function (p) { if (p.nodes && p.nodes.length) v14PickActor(p.nodes[0]); });
 }
 var v14QTimer = null;
 function v14TypeActor() { clearTimeout(v14QTimer); v14QTimer = setTimeout(function () { var v = (document.getElementById('v14fQ') || {}).value || ''; if (!v.trim() || v.trim().length >= 2) v14LoadDiplo(); }, 600); }
+function v14Zoom(f, lim) { if (!v14Net) return; var s = Math.min(Math.max(v14Net.getScale() * f, lim.min), lim.max); v14Net.moveTo({ scale: s, animation: { duration: 200 } }); }
 function v14PickActor(id) { var q = document.getElementById('v14fQ'); if (q) { q.value = id.replace(/\s*\(.*\)$/, ''); v14LoadDiplo(); } }
 function initDiploFeed() { v14LoadDiplo(); }
 function refreshDiploFeed() { v14Diplo.loadedFor = null; v14LoadDiplo(); }
